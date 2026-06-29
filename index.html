@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UrbanHeat AI — Cooling Intelligence Platform</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif
+        }
+
+        body {
+            background: #0b0f17;
+            color: #e6e9ef
+        }
+
+        .nav {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 32px;
+            background: linear-gradient(135deg, #1a1f2e, #232a3d);
+            border-bottom: 1px solid #2a3142
+        }
+
+        .logo {
+            font-size: 1.4rem;
+            font-weight: 800
+        }
+
+        .logo span {
+            color: #ff7a45
+        }
+
+        .nav-actions select {
+            padding: 9px 14px;
+            border-radius: 10px;
+            border: 1px solid #333c52;
+            background: #151a26;
+            color: #fff;
+            font-weight: 600
+        }
+
+        .hero {
+            padding: 28px 32px;
+            background: linear-gradient(120deg, #c1272d 0%, #ff7a45 100%)
+        }
+
+        .hero h1 {
+            font-size: 1.9rem;
+            margin-bottom: 6px
+        }
+
+        .hero p {
+            opacity: .92;
+            max-width: 680px
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            padding: 20px 32px
+        }
+
+        .stat {
+            background: #141a26;
+            border: 1px solid #232a3d;
+            border-radius: 16px;
+            padding: 20px
+        }
+
+        .stat .v {
+            font-size: 1.9rem;
+            font-weight: 800
+        }
+
+        .stat .l {
+            font-size: .82rem;
+            color: #9aa3b5;
+            margin-top: 4px
+        }
+
+        .stat.hot {
+            background: linear-gradient(135deg, #7a1a1f, #c1272d)
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1.7fr 1fr;
+            gap: 16px;
+            padding: 0 32px 20px
+        }
+
+        .card {
+            background: #141a26;
+            border: 1px solid #232a3d;
+            border-radius: 16px;
+            padding: 20px
+        }
+
+        .card h2 {
+            font-size: 1.05rem;
+            margin-bottom: 14px
+        }
+
+        #map {
+            height: 440px;
+            border-radius: 12px
+        }
+
+        .legend {
+            display: flex;
+            gap: 3px;
+            margin-top: 10px
+        }
+
+        .legend span {
+            flex: 1;
+            text-align: center;
+            padding: 5px;
+            font-size: .68rem;
+            color: #000;
+            font-weight: 700
+        }
+
+        .planner {
+            padding: 0 32px 32px
+        }
+
+        .controls {
+            display: flex;
+            gap: 14px;
+            flex-wrap: wrap;
+            align-items: end;
+            margin-bottom: 18px
+        }
+
+        .controls label {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            font-size: .82rem;
+            color: #9aa3b5
+        }
+
+        .controls select,
+        .controls input {
+            padding: 10px;
+            border-radius: 9px;
+            border: 1px solid #333c52;
+            background: #151a26;
+            color: #fff;
+            min-width: 180px
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #ff7a45, #f7931e);
+            color: #fff;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 10px;
+            font-weight: 700;
+            cursor: pointer
+        }
+
+        .btn:hover {
+            opacity: .92
+        }
+
+        .results {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 12px;
+            margin-top: 16px
+        }
+
+        .metric {
+            background: linear-gradient(135deg, #1e6f5c, #2d8659);
+            padding: 18px;
+            border-radius: 12px;
+            text-align: center
+        }
+
+        .metric .v {
+            font-size: 1.5rem;
+            font-weight: 800;
+            display: block
+        }
+
+        .metric .l {
+            font-size: .75rem;
+            opacity: .85;
+            margin-top: 4px
+        }
+
+        .note {
+            margin-top: 14px;
+            padding: 12px 16px;
+            background: #221705;
+            border-left: 4px solid #ff7a45;
+            border-radius: 8px;
+            font-size: .9rem
+        }
+    </style>
+</head>
+
+<body>
+
+    <nav class="nav">
+        <div class="logo">Urban<span>Heat</span> AI</div>
+        <div class="nav-actions">
+            <select id="citySel">
+                <option value="delhi">Delhi — Hot-Dry</option>
+                <option value="mumbai">Mumbai — Warm-Humid</option>
+                <option value="ahmedabad">Ahmedabad — Hot-Dry</option>
+                <option value="chennai">Chennai — Warm-Humid</option>
+            </select>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <h1>Cooling Intelligence Platform</h1>
+        <p>AI-driven, physics-informed identification of urban heat hotspots, driver analysis,
+            and optimized cooling intervention planning.</p>
+    </section>
+
+    <section class="stats">
+        <div class="stat hot">
+            <div class="v" id="peakTemp">51.2°C</div>
+            <div class="l">Peak Surface Temp</div>
+        </div>
+        <div class="stat">
+            <div class="v" id="meanTemp">42.8°C</div>
+            <div class="l">Mean Surface Temp</div>
+        </div>
+        <div class="stat">
+            <div class="v" id="hsCount">28</div>
+            <div class="l">Extreme Hotspots</div>
+        </div>
+        <div class="stat">
+            <div class="v" id="r2">0.89</div>
+            <div class="l">Model R² Accuracy</div>
+        </div>
+    </section>
+
+    <section class="grid">
+        <div class="card">
+            <h2>🗺️ Heat Stress Hotspots</h2>
+            <div id="map"></div>
+            <div class="legend">
+                <span style="background:#FFEDA0">28°C</span>
+                <span style="background:#FEB24C">34°C</span>
+                <span style="background:#FD8D3C">40°C</span>
+                <span style="background:#FC4E2A">44°C</span>
+                <span style="background:#E31A1C">48°C</span>
+                <span style="background:#800026">52°C+</span>
+            </div>
+        </div>
+        <div class="card">
+            <h2>📊 Key Heat Drivers (SHAP)</h2>
+            <canvas id="driverChart"></canvas>
+        </div>
+    </section>
+
+    <section class="planner">
+        <div class="card">
+            <h2>🌳 Cooling Intervention Planner</h2>
+            <div class="controls">
+                <label>Intervention Type
+                    <select id="interv">
+                        <option value="cool_roof">❄️ Cool Roofs (White)</option>
+                        <option value="trees">🌳 Tree Planting</option>
+                        <option value="green_roof">🏡 Green Roofs</option>
+                        <option value="water">💧 Water Body Revival</option>
+                        <option value="pavement">🛣️ Cool Pavement</option>
+                    </select>
+                </label>
+                <label>Budget (₹ Crore)
+                    <input type="number" id="budget" value="5" min="1" step="0.5">
+                </label>
+                <button class="btn" onclick="simulate()">Generate Cooling Plan</button>
+            </div>
+            <div class="results" id="results"></div>
+            <div class="note" id="note" style="display:none"></div>
+        </div>
+    </section>
+
+    <script>
+        // ===== City data =====
+        const CITIES = {
+            delhi: { center: [28.61, 77.21], peak: 51.2, mean: 42.8, hs: 28, r2: 0.89 },
+            mumbai: { center: [19.07, 72.87], peak: 44.1, mean: 37.9, hs: 14, r2: 0.86 },
+            ahmedabad: { center: [23.03, 72.58], peak: 50.8, mean: 41.5, hs: 24, r2: 0.88 },
+            chennai: { center: [13.08, 80.27], peak: 45.6, mean: 38.4, hs: 17, r2: 0.85 }
+        };
+
+        // Intervention cooling profiles (°C, cost ₹/m²)
+        const INTERV = {
+            cool_roof: { cool: 2.8, indoor: 5.0, cost: 60, name: "Cool Roofs" },
+            trees: { cool: 4.5, indoor: 3.0, cost: 250, name: "Tree Planting" },
+            green_roof: { cool: 3.0, indoor: 4.0, cost: 1200, name: "Green Roofs" },
+            water: { cool: 3.5, indoor: 2.0, cost: 2000, name: "Water Body" },
+            pavement: { cool: 2.0, indoor: 1.0, cost: 800, name: "Cool Pavement" }
+        };
+
+        // ===== Map =====
+        let map = L.map('map').setView(CITIES.delhi.center, 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',
+            { attribution: '© OpenStreetMap' }).addTo(map);
+
+        let heatLayer = L.layerGroup().addTo(map);
+        function heatColor(t) {
+            return t > 50 ? '#800026' : t > 46 ? '#E31A1C' : t > 42 ? '#FC4E2A' :
+                t > 38 ? '#FD8D3C' : t > 34 ? '#FEB24C' : '#FFEDA0';
+        }
+
+        function drawHotspots(city) {
+            heatLayer.clearLayers();
+            const [lat, lon] = CITIES[city].center;
+            // Simulated hotspot grid (replace with real GeoJSON from your model)
+            for (let i = 0; i < 60; i++) {
+                const dla = (Math.random() - 0.5) * 0.18, dlo = (Math.random() - 0.5) * 0.22;
+                const temp = CITIES[city].mean + (Math.random() * 12 - 2);
+                L.circle([lat + dla, lon + dlo], {
+                    radius: 300, color: 'transparent',
+                    fillColor: heatColor(temp), fillOpacity: 0.55
+                })
+                    .bindPopup(`Surface Temp: <b>${temp.toFixed(1)}°C</b>`).addTo(heatLayer);
+            }
+        }
+
+        // ===== Driver chart =====
+        const driverProfiles = {
+            delhi: [35, 30, 18, 12, 5], ahmedabad: [34, 28, 18, 14, 6],
+            mumbai: [15, 24, 30, 20, 11], chennai: [16, 25, 28, 20, 11]
+        };
+        const driverLabels = ['Low Albedo', 'No Vegetation', 'Built-up Density', 'Low Sky View', 'Humidity'];
+        let chart;
+        function drawChart(city) {
+            const data = driverProfiles[city] || driverProfiles.delhi;
+            if (chart) chart.destroy();
+            chart = new Chart(document.getElementById('driverChart'), {
+                type: 'bar',
+                data: { labels: driverLabels, datasets: [{ data, backgroundColor: '#ff7a45', borderRadius: 6 }] },
+                options: {
+                    indexAxis: 'y', plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#9aa3b5' }, grid: { color: '#232a3d' } },
+                        y: { ticks: { color: '#e6e9ef' }, grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        // ===== Simulate =====
+        function simulate() {
+            const city = document.getElementById('citySel').value;
+            const key = document.getElementById('interv').value;
+            const budget = parseFloat(document.getElementById('budget').value) * 1e7; // crore→₹
+            const iv = INTERV[key];
+            const areaM2 = budget / iv.cost;
+            const km2 = (areaM2 / 1e6).toFixed(2);
+            const people = Math.round(areaM2 * 0.06);
+            const costPerson = Math.round(budget / people);
+            const co2 = Math.round(areaM2 * 0.0008);
+
+            document.getElementById('results').innerHTML = `
+    <div class="metric"><span class="v">-${iv.cool}°C</span><span class="l">Outdoor Cooling</span></div>
+    <div class="metric"><span class="v">-${iv.indoor}°C</span><span class="l">Indoor Cooling</span></div>
+    <div class="metric"><span class="v">${km2} km²</span><span class="l">Area Cooled</span></div>
+    <div class="metric"><span class="v">${people.toLocaleString('en-IN')}</span><span class="l">People Benefited</span></div>
+    <div class="metric"><span class="v">₹${costPerson}</span><span class="l">Cost / Person</span></div>
+    <div class="metric"><span class="v">${co2} t</span><span class="l">CO₂ Offset/yr</span></div>`;
+            const note = document.getElementById('note');
+            note.style.display = 'block';
+            note.innerHTML = `📌 <b>Recommendation:</b> Deploy <b>${iv.name}</b> across
+    prioritized hotspots in ${city.charAt(0).toUpperCase() + city.slice(1)},
+    targeting the most heat-vulnerable wards first.`;
+        }
+
+        drawHotspots('delhi');
+        drawChart('delhi');
+        document.getElementById('citySel').addEventListener('change', (e) => {
+            const city = e.target.value;
+            const data = CITIES[city];
+            document.getElementById('peakTemp').textContent = `${data.peak.toFixed(1)}°C`;
+            document.getElementById('meanTemp').textContent = `${data.mean.toFixed(1)}°C`;
+            document.getElementById('hsCount').textContent = data.hs;
+            document.getElementById('r2').textContent = data.r2.toFixed(2);
+            drawHotspots(city);
+            drawChart(city);
+        });
+    </script>
+</body>
+
+</html>
